@@ -1,0 +1,422 @@
+# 프로젝트 정리 — 출시 빌드 (Windows·macOS) → GitHub Release + 앱 업데이트 정보(latest.json)
+#
+# 이 공개 저장소(dawnstar09/file-cleaner)에서 돈다: 공개 저장소의 Windows·macOS 러너는 무료다.
+# 소스는 비공개 저장소(dawnstar09/file-cleaner-src)를 읽기 전용 배포 키(SRC_DEPLOY_KEY)로 받는다.
+#
+# 단계: prepare(버전·커밋 고정) → test(Windows·macOS) → build(Windows NSIS, macOS 유니버설 .app·.dmg + 업데이트 서명)
+#       → publish(ASCII 이름 자산 + latest.json → 릴리스 v<버전>)
+#
+# 필요한 비밀(Settings › Secrets and variables › Actions):
+#   SRC_DEPLOY_KEY                       비공개 소스 저장소의 읽기 전용 배포 키(개인 키, OpenSSH)
+#   TAURI_SIGNING_PRIVATE_KEY            업데이트 서명 개인 키(minisign, `tauri signer generate`로 만든 것) — 잃으면 기존 사용자에게 업데이트를 못 보낸다
+#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD   그 키의 암호
+# 나중에 넣으면 저절로 쓰는 비밀(없으면 건너뛴다):
+#   macOS 서명·공증: APPLE_CERTIFICATE(.p12 base64), APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY("Developer ID Application: 이름 (팀ID)"),
+#                    공증은 APPLE_ID + APPLE_PASSWORD(앱 전용 암호) + APPLE_TEAM_ID  또는  APPLE_API_ISSUER + APPLE_API_KEY + APPLE_API_PRIVATE_KEY(.p8 내용)
+#   Windows 서명:     WINDOWS_CERTIFICATE(.pfx base64), WINDOWS_CERTIFICATE_PASSWORD  (타임스탬프 서버는 vars.WINDOWS_TIMESTAMP_URL, 기본 DigiCert)
+#
+# 참고: 앱은 https://github.com/dawnstar09/file-cleaner/releases/latest/download/latest.json 을 읽는다.
+#       GitHub의 "latest"는 draft도 prerelease도 아닌 가장 최근 릴리스만 가리킨다 → draft로 만든 릴리스는 [Publish] 하기 전까지
+#       사용자에게 업데이트로 뜨지 않는다(시험하기 좋다). 버전에 -beta 같은 꼬리가 있으면 prerelease로 올려서 역시 뜨지 않는다.
+
+name: 출시 빌드
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "소스 저장소(file-cleaner-src)의 브랜치·태그·커밋 (예: main, v1.0.0)"
+        required: true
+        default: main
+        type: string
+      draft:
+        description: "초안(draft)으로 만들기 — 확인한 뒤 Releases에서 직접 [Publish release]"
+        required: true
+        default: true
+        type: boolean
+  # 소스 저장소 등에서 부를 때: POST /repos/dawnstar09/file-cleaner/dispatches
+  #   {"event_type":"release","client_payload":{"ref":"v1.0.1","draft":true}}
+  repository_dispatch:
+    types: [release]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.inputs.ref || github.event.client_payload.ref || 'main' }}
+  cancel-in-progress: false
+
+env:
+  SRC_REPO: dawnstar09/file-cleaner-src
+  NODE_VERSION: "22"
+  PNPM_VERSION: "10"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  prepare:
+    name: 준비 (버전·커밋 고정)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      sha: ${{ steps.meta.outputs.sha }}
+      version: ${{ steps.meta.outputs.version }}
+      draft: ${{ steps.meta.outputs.draft }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+    steps:
+      - name: 소스 받기
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.SRC_REPO }}
+          ref: ${{ github.event.inputs.ref || github.event.client_payload.ref || 'main' }}
+          ssh-key: ${{ secrets.SRC_DEPLOY_KEY }}
+          persist-credentials: false
+          path: app-src
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: 버전 확인 (Cargo.toml·package.json·tauri.conf.json이 같아야 한다)
+        id: meta
+        working-directory: app-src
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_DRAFT: ${{ github.event.inputs.draft }}
+          PAYLOAD_DRAFT: ${{ github.event.client_payload.draft }}
+        run: |
+          node scripts/bump-version.mjs --check
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          if [ "$EVENT" = "workflow_dispatch" ]; then draft="$INPUT_DRAFT"; else draft="${PAYLOAD_DRAFT:-true}"; fi
+          [ "$draft" = "false" ] || draft=true
+          case "$version" in *-*) prerelease=true ;; *) prerelease=false ;; esac
+          {
+            echo "sha=$(git rev-parse HEAD)"
+            echo "version=$version"
+            echo "draft=$draft"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
+          echo "### 프로젝트 정리 $version (커밋 $(git rev-parse --short HEAD), draft=$draft, prerelease=$prerelease)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 바뀐 점과 공개 키 모으기
+        working-directory: app-src
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          mkdir -p ../meta
+          if [ -f "release-notes/$VERSION.md" ]; then
+            cp "release-notes/$VERSION.md" ../meta/notes.md
+          else
+            echo "::warning::release-notes/$VERSION.md 가 없어 기본 문장을 써요"
+            echo "프로젝트 정리 $VERSION 이 나왔어요. 앱을 다시 시작하면 새 버전이 적용돼요." > ../meta/notes.md
+          fi
+          node -p "require('./src-tauri/tauri.conf.json').plugins.updater.pubkey" > ../meta/pubkey.txt
+          node -p "require('./src-tauri/tauri.conf.json').plugins.updater.endpoints.join('\n')" > ../meta/endpoints.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-meta
+          path: meta/
+          retention-days: 7
+          if-no-files-found: error
+
+  test:
+    name: 시험 (${{ matrix.os }})
+    needs: prepare
+    strategy:
+      fail-fast: true
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      # Windows MSVC: aws-lc-sys가 NASM 없이 미리 만든 어셈블리 파일을 쓴다
+      AWS_LC_SYS_PREBUILT_NASM: "1"
+    steps:
+      - name: 소스 받기
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.SRC_REPO }}
+          ref: ${{ needs.prepare.outputs.sha }}
+          ssh-key: ${{ secrets.SRC_DEPLOY_KEY }}
+          persist-credentials: false
+          path: app-src
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: app-src/pnpm-lock.yaml
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app-src -> target
+          key: test
+
+      - name: 패키지 설치
+        working-directory: app-src
+        run: pnpm install --frozen-lockfile
+
+      - name: Rust 시험
+        working-directory: app-src
+        run: cargo test --workspace --locked
+
+      - name: 화면 시험 (vitest)
+        working-directory: app-src
+        run: pnpm test
+
+  build:
+    name: 빌드 (${{ matrix.name }})
+    needs: [prepare, test]
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - name: windows
+            os: windows-latest
+            rust-targets: x86_64-pc-windows-msvc
+            tauri-args: --target x86_64-pc-windows-msvc --bundles nsis
+            bundle-dir: app-src/target/x86_64-pc-windows-msvc/release/bundle
+          - name: macos
+            os: macos-latest
+            rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
+            tauri-args: --target universal-apple-darwin --bundles app,dmg
+            bundle-dir: app-src/target/universal-apple-darwin/release/bundle
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      AWS_LC_SYS_PREBUILT_NASM: "1"
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - name: 이 저장소 받기 (스크립트)
+        uses: actions/checkout@v7
+        with:
+          path: release-repo
+          persist-credentials: false
+
+      - name: 소스 받기
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.SRC_REPO }}
+          ref: ${{ needs.prepare.outputs.sha }}
+          ssh-key: ${{ secrets.SRC_DEPLOY_KEY }}
+          persist-credentials: false
+          path: app-src
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: app-src/pnpm-lock.yaml
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust-targets }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app-src -> target
+          key: release-${{ matrix.name }}
+
+      - name: 패키지 설치
+        working-directory: app-src
+        run: pnpm install --frozen-lockfile
+
+      # ---- 나중에 서명 비밀을 넣으면 저절로 켜진다 (없으면 아무것도 하지 않는다) ----
+      - name: macOS 서명·공증 정보 (비밀이 있을 때만)
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+        run: |
+          # 빈 값을 환경에 두면 tauri가 빈 서명 ID로 서명하려다 실패한다 → 값이 있는 것만 넘긴다.
+          # 서명 ID가 없으면 tauri.conf.json의 signingIdentity "-"(ad-hoc 서명, 공증 없음)를 쓴다.
+          for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID APPLE_API_ISSUER APPLE_API_KEY; do
+            if [ -n "${!v}" ]; then
+              d="EOF_$RANDOM$RANDOM"
+              { echo "$v<<$d"; printf '%s\n' "${!v}"; echo "$d"; } >> "$GITHUB_ENV"
+            fi
+          done
+          if [ -n "$APPLE_API_PRIVATE_KEY" ]; then
+            key="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY}.p8"
+            printf '%s\n' "$APPLE_API_PRIVATE_KEY" > "$key"
+            chmod 600 "$key"
+            echo "APPLE_API_KEY_PATH=$key" >> "$GITHUB_ENV"
+          fi
+          if [ -n "$APPLE_SIGNING_IDENTITY" ]; then echo "macOS: Developer ID로 서명해요"; else echo "macOS: ad-hoc 서명(공증 없음)"; fi
+
+      - name: Windows 서명 인증서 (비밀이 있을 때만)
+        id: winsign
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          TIMESTAMP_URL: ${{ vars.WINDOWS_TIMESTAMP_URL || 'http://timestamp.digicert.com' }}
+        run: |
+          if (-not $env:WINDOWS_CERTIFICATE) { Write-Host "Windows: 서명 없이 빌드해요"; exit 0 }
+          $pfx = Join-Path $env:RUNNER_TEMP "cert.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+          $pw = ConvertTo-SecureString -String $env:WINDOWS_CERTIFICATE_PASSWORD -Force -AsPlainText
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $pw
+          Remove-Item $pfx
+          $conf = @{ bundle = @{ windows = @{ certificateThumbprint = $cert.Thumbprint; digestAlgorithm = "sha256"; timestampUrl = $env:TIMESTAMP_URL } } } | ConvertTo-Json -Depth 5
+          $file = Join-Path $env:RUNNER_TEMP "tauri.sign.conf.json"
+          Set-Content -Path $file -Value $conf -Encoding utf8
+          "config=--config $file" >> $env:GITHUB_OUTPUT
+          Write-Host "Windows: 인증서 $($cert.Subject)로 서명해요"
+
+      - name: 앱 빌드 (pnpm tauri build)
+        working-directory: app-src
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then echo "::error::TAURI_SIGNING_PRIVATE_KEY 비밀이 없어요 (업데이트 서명을 만들 수 없어요)"; exit 1; fi
+          pnpm tauri build ${{ matrix.tauri-args }} ${{ steps.winsign.outputs.config }}
+
+      - name: macOS 결과 확인 (유니버설·서명)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          app=$(find "${{ matrix.bundle-dir }}/macos" -maxdepth 1 -name '*.app' | head -1)
+          echo "앱: $app"
+          lipo -archs "$app/Contents/MacOS/file-cleaner"
+          lipo -archs "$app/Contents/MacOS/fc-mcp"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -dv "$app" 2>&1 | grep -E "Identifier|Signature|TeamIdentifier|Runtime" || true
+          plutil -p "$app/Contents/Info.plist" | grep -E "CFBundleShortVersionString|LSMinimumSystemVersion|NSDesktopFolderUsageDescription|LSApplicationCategoryType"
+
+      - name: 자산 이름 바꾸기 (ASCII)
+        shell: bash
+        run: node release-repo/.github/scripts/collect-assets.mjs --platform ${{ matrix.name }} --version "$VERSION" --bundle-dir "${{ matrix.bundle-dir }}" --out assets
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ matrix.name }}
+          path: assets/
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    name: 릴리스 올리기
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      TAG: v${{ needs.prepare.outputs.version }}
+      DRAFT: ${{ needs.prepare.outputs.draft }}
+      PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: 이 저장소 받기 (스크립트)
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          path: dl
+
+      - name: 자산 모으기 + latest.json (서명 확인)
+        run: |
+          mkdir -p out
+          cp dl/release-windows/* dl/release-macos/* out/
+          node .github/scripts/make-latest-json.mjs \
+            --version "$VERSION" --dir out --repo "$GH_REPO" \
+            --notes-file dl/release-meta/notes.md \
+            --pubkey "$(cat dl/release-meta/pubkey.txt)" \
+            --out out/latest.json
+          ( cd out && sha256sum FileCleaner_* > SHA256SUMS.txt )
+          ls -la out
+          expected="https://github.com/$GH_REPO/releases/latest/download/latest.json"
+          grep -qxF "$expected" dl/release-meta/endpoints.txt || echo "::warning::앱의 업데이트 주소가 이 저장소($expected)가 아니에요: $(cat dl/release-meta/endpoints.txt)"
+
+      - name: 릴리스 본문
+        run: |
+          {
+            cat dl/release-meta/notes.md
+            echo
+            echo "## 내려받기"
+            echo
+            echo "| 컴퓨터 | 파일 |"
+            echo "| --- | --- |"
+            echo "| Windows 10·11 (64비트) | [FileCleaner_${VERSION}_x64-setup.exe](https://github.com/$GH_REPO/releases/download/$TAG/FileCleaner_${VERSION}_x64-setup.exe) |"
+            echo "| macOS 13 이상 (Apple 실리콘·Intel) | [FileCleaner_${VERSION}_universal.dmg](https://github.com/$GH_REPO/releases/download/$TAG/FileCleaner_${VERSION}_universal.dmg) |"
+            echo
+            echo "이미 설치했다면 앱이 새 버전을 알려 줘요(설정 › 업데이트)."
+            echo
+            echo "**처음 설치할 때 (아직 코드 서명 전이에요)**"
+            echo "- Windows: \"Windows의 PC 보호\" 창이 뜨면 **추가 정보 › 실행**을 눌러요."
+            echo "- macOS: DMG를 열어 앱을 응용 프로그램 폴더로 끌어 놓아요. 처음 열 때 막히면 **시스템 설정 › 개인정보 보호 및 보안**의 맨 아래에서 **그래도 열기**를 눌러요(macOS 13·14는 앱을 Control-클릭 › 열기로도 돼요)."
+            echo
+            echo "파일 확인값(SHA-256)은 SHA256SUMS.txt에 있어요."
+          } > body.md
+
+      - name: 같은 버전 릴리스 확인
+        run: |
+          if gh release view "$TAG" --json isDraft > rel.json 2>/dev/null; then
+            if [ "$(node -p "require('./rel.json').isDraft")" = "true" ]; then
+              echo "같은 버전의 초안이 있어 지우고 다시 만들어요"
+              gh release delete "$TAG" --yes
+            else
+              echo "::error::$TAG 는 이미 공개된 릴리스예요. 소스에서 버전을 올린 뒤(scripts/bump-version.mjs) 다시 실행해 주세요."
+              exit 1
+            fi
+          fi
+
+      - name: 릴리스 만들기
+        run: |
+          flags=()
+          [ "$DRAFT" = "true" ] && flags+=(--draft)
+          if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease --latest=false); elif [ "$DRAFT" != "true" ]; then flags+=(--latest); fi
+          gh release create "$TAG" "${flags[@]}" \
+            --title "프로젝트 정리 $VERSION" \
+            --notes-file body.md \
+            "out/FileCleaner_${VERSION}_x64-setup.exe" \
+            "out/FileCleaner_${VERSION}_x64-setup.exe.sig" \
+            "out/FileCleaner_${VERSION}_universal.dmg" \
+            "out/FileCleaner_${VERSION}_universal.app.tar.gz" \
+            "out/FileCleaner_${VERSION}_universal.app.tar.gz.sig" \
+            out/latest.json \
+            out/SHA256SUMS.txt
+          url=$(gh release view "$TAG" --json url -q .url)
+          {
+            echo "### 릴리스 $TAG 를 만들었어요 (draft=$DRAFT, prerelease=$PRERELEASE)"
+            echo "$url"
+            if [ "$DRAFT" = "true" ]; then echo; echo "초안이에요. 내용을 확인한 뒤 Releases에서 **Publish release**를 눌러야 사용자 앱에 업데이트가 떠요."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 사이트 다시 배포 (공개 릴리스일 때)
+        if: needs.prepare.outputs.draft != 'true'
+        # GITHUB_TOKEN으로 만든 릴리스는 pages.yml의 release 이벤트를 깨우지 않아서 직접 부른다.
+        run: gh workflow run pages.yml --ref main || echo "::warning::사이트 다시 배포를 부르지 못했어요. Actions에서 pages.yml을 직접 실행해 주세요."

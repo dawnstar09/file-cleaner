@@ -22,8 +22,8 @@ export const SITE = {
     "FileCleaner",
   ],
   requirements: {
-    windows: "Windows 10 이상 (64비트)",
-    mac: "macOS",
+    windows: "Windows 10·11 (64비트)",
+    mac: "macOS 13 이상 (Apple 실리콘·Intel)",
   },
 } as const;
 

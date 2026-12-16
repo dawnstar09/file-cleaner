@@ -1,0 +1,158 @@
+# 출시 전 점검: 비공개 소스를 Windows·macOS에서 시험하고, macOS 유니버설로 컴파일되는지 본다(릴리스는 만들지 않는다).
+# macOS로 옮긴 코드를 처음 확인할 때, 또는 출시 빌드 전에 손으로 돌린다.
+# bundle 을 켜면 서명·공증 없는 macOS .app(디버그)을 압축해 워크플로 결과물로 올린다(맥에서 직접 눌러 보기용, 7일 보관).
+
+name: 출시 전 점검
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "소스 저장소(file-cleaner-src)의 브랜치·태그·커밋"
+        required: true
+        default: main
+        type: string
+      bundle:
+        description: "macOS 디버그 .app도 만들어 결과물로 올리기"
+        required: false
+        default: false
+        type: boolean
+  # 다른 곳에서 부를 때: POST /repos/dawnstar09/file-cleaner/dispatches
+  #   {"event_type":"check","client_payload":{"ref":"main","bundle":true}}
+  repository_dispatch:
+    types: [check]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.event.inputs.ref || github.event.client_payload.ref || 'main' }}
+  cancel-in-progress: true
+
+env:
+  SRC_REPO: dawnstar09/file-cleaner-src
+  NODE_VERSION: "22"
+  PNPM_VERSION: "10"
+  CARGO_TERM_COLOR: always
+  AWS_LC_SYS_PREBUILT_NASM: "1"
+
+jobs:
+  test:
+    name: 시험 (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - name: 소스 받기
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.SRC_REPO }}
+          ref: ${{ github.event.inputs.ref || github.event.client_payload.ref || 'main' }}
+          ssh-key: ${{ secrets.SRC_DEPLOY_KEY }}
+          persist-credentials: false
+          path: app-src
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: app-src/pnpm-lock.yaml
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app-src -> target
+          key: test
+
+      - name: 패키지 설치
+        working-directory: app-src
+        run: pnpm install --frozen-lockfile
+
+      - name: 버전 세 곳이 같은지
+        working-directory: app-src
+        run: node scripts/bump-version.mjs --check
+
+      - name: 타입 검사
+        working-directory: app-src
+        run: pnpm typecheck
+
+      - name: Rust 시험
+        working-directory: app-src
+        run: cargo test --workspace --locked
+
+      - name: 화면 시험 (vitest)
+        working-directory: app-src
+        run: pnpm test
+
+  mac-compile:
+    name: macOS 유니버설 컴파일
+    runs-on: macos-latest
+    timeout-minutes: 75
+    steps:
+      - name: 소스 받기
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.SRC_REPO }}
+          ref: ${{ github.event.inputs.ref || github.event.client_payload.ref || 'main' }}
+          ssh-key: ${{ secrets.SRC_DEPLOY_KEY }}
+          persist-credentials: false
+          path: app-src
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: app-src/pnpm-lock.yaml
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app-src -> target
+          key: mac-check
+
+      - name: 패키지 설치
+        working-directory: app-src
+        run: pnpm install --frozen-lockfile
+
+      # 업데이트 서명 키 없이 돌리려고 업데이트 파일 만들기는 끈다(출시 빌드는 release.yml).
+      - name: 앱 컴파일 (디버그, 유니버설${{ (github.event.inputs.bundle == 'true' || github.event.inputs.bundle == true || github.event.client_payload.bundle == true) && ', .app' || ', 번들 없음' }})
+        working-directory: app-src
+        env:
+          BUNDLE: ${{ (github.event.inputs.bundle == 'true' || github.event.inputs.bundle == true || github.event.client_payload.bundle == true) }}
+        run: |
+          if [ "$BUNDLE" = "true" ]; then
+            pnpm tauri build --debug --target universal-apple-darwin --bundles app --config '{"bundle":{"createUpdaterArtifacts":false}}'
+          else
+            pnpm tauri build --debug --target universal-apple-darwin --no-bundle --config '{"bundle":{"createUpdaterArtifacts":false}}'
+          fi
+          lipo -archs target/universal-apple-darwin/debug/file-cleaner
+
+      - name: .app 압축
+        if: (github.event.inputs.bundle == 'true' || github.event.inputs.bundle == true || github.event.client_payload.bundle == true)
+        working-directory: app-src/target/universal-apple-darwin/debug/bundle/macos
+        run: |
+          codesign --verify --deep --strict --verbose=2 ./*.app
+          ditto -c -k --keepParent ./*.app "$GITHUB_WORKSPACE/FileCleaner-debug-universal.app.zip"
+
+      - uses: actions/upload-artifact@v7
+        if: (github.event.inputs.bundle == 'true' || github.event.inputs.bundle == true || github.event.client_payload.bundle == true)
+        with:
+          name: macos-debug-app
+          path: FileCleaner-debug-universal.app.zip
+          retention-days: 7
+          if-no-files-found: error
