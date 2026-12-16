@@ -1,23 +1,23 @@
 "use client";
 
 import { Download } from "lucide-react";
-import { HISTORY } from "@/lib/changelog";
+import { mergeUpdates, versionAnchor, type UpdateItem } from "@/lib/changelog";
 import { Markdown } from "@/lib/markdown";
-import { archLabel, formatDate, formatSize, type Release } from "@/lib/releases";
+import { archLabel, formatDate, formatSize } from "@/lib/releases";
 import { RELEASES_URL } from "@/lib/site";
 import { useReleases } from "./ReleaseContext";
 import { Reveal } from "./ui";
 
-function ReleaseEntry({ r }: { r: Release }) {
-  const known = HISTORY.find((h) => h.version === r.version);
-  const platforms = Array.from(new Set(r.downloads.map((d) => d.platform)));
+function UpdateEntry({ u }: { u: UpdateItem }) {
+  const platforms = Array.from(new Set(u.downloads.map((d) => d.platform)));
   return (
-    <Reveal as="article" className="release">
+    <Reveal as="article" className="release" id={versionAnchor(u.version)}>
       <div className="release-meta">
-        <div className="ver">{r.version}</div>
-        <time dateTime={r.date}>{formatDate(r.date)}</time>
+        <div className="ver">{u.version}</div>
+        <time dateTime={u.date}>{formatDate(u.date)}</time>
         <div className="chips">
-          {r.prerelease && <span className="chip chip-warn">미리 보기</span>}
+          {u.test && <span className="chip chip-neutral">공개 전 시험판</span>}
+          {u.prerelease && <span className="chip chip-warn">미리 보기</span>}
           {platforms.map((p) => (
             <span key={p} className="chip chip-neutral">
               {p === "mac" ? "Mac" : "Windows"}
@@ -26,19 +26,19 @@ function ReleaseEntry({ r }: { r: Release }) {
         </div>
       </div>
       <div className="release-body">
-        <h2>{known?.headline ?? r.title}</h2>
-        {r.notes.trim() ? (
-          <Markdown source={r.notes} />
-        ) : known ? (
+        <h2>{u.headline}</h2>
+        {u.notes ? (
+          <Markdown source={u.notes} />
+        ) : u.items.length > 0 ? (
           <ul>
-            {known.items.map((it) => (
+            {u.items.map((it) => (
               <li key={it}>{it}</li>
             ))}
           </ul>
         ) : null}
-        {r.downloads.length > 0 && (
+        {u.downloads.length > 0 && (
           <div className="release-files">
-            {r.downloads.map((d) => (
+            {u.downloads.map((d) => (
               <a key={d.name} className="btn btn-outline btn-sm" href={d.url}>
                 <Download size={14} aria-hidden />
                 {d.platform === "mac" ? `Mac ${archLabel(d)}` : "Windows"} · {formatSize(d.size)}
@@ -53,32 +53,10 @@ function ReleaseEntry({ r }: { r: Release }) {
 
 export function UpdatesList() {
   const { releases } = useReleases();
-  const published = new Set(releases.map((r) => r.version));
-  const older = HISTORY.filter((h) => !published.has(h.version));
-
   return (
     <div className="timeline">
-      {releases.map((r) => (
-        <ReleaseEntry key={r.tag} r={r} />
-      ))}
-      {older.map((h) => (
-        <Reveal as="article" className="release" key={h.version}>
-          <div className="release-meta">
-            <div className="ver">{h.version}</div>
-            <time dateTime={h.date}>{formatDate(h.date)}</time>
-            <div className="chips">
-              <span className="chip chip-neutral">공개 전 시험판</span>
-            </div>
-          </div>
-          <div className="release-body">
-            <h2>{h.headline}</h2>
-            <ul>
-              {h.items.map((it) => (
-                <li key={it}>{it}</li>
-              ))}
-            </ul>
-          </div>
-        </Reveal>
+      {mergeUpdates(releases).map((u) => (
+        <UpdateEntry key={u.version} u={u} />
       ))}
       <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
         지난 버전 설치 파일은{" "}

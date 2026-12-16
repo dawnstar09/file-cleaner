@@ -26,9 +26,15 @@ import { AIDemo } from "@/components/demos/AIDemo";
 import { CacheDemo } from "@/components/demos/CacheDemo";
 import { ReviewDemo } from "@/components/demos/ReviewDemo";
 import { SearchDemo } from "@/components/demos/Search";
-import { Kbd, Reveal } from "@/components/ui";
+import { BothKeys, Reveal } from "@/components/ui";
+import { newestVersion } from "@/lib/changelog";
 import { FAQ } from "@/lib/faq";
-import { absoluteUrl, asset, SITE } from "@/lib/site";
+import { compareVersions, pickLatest, primaryFile } from "@/lib/releases";
+import { fetchReleasesAtBuild } from "@/lib/releases-build";
+import { pageMetadata } from "@/lib/seo";
+import { absoluteUrl, asset, ISSUES_URL, RELEASES_URL, SITE } from "@/lib/site";
+
+export const metadata = pageMetadata({ path: "/", description: SITE.description });
 
 const MORE = [
   { icon: CircleDot, title: "버블 맵", body: "크기만큼 커지는 원으로 어느 폴더가 무거운지 바로 찾아요." },
@@ -38,7 +44,7 @@ const MORE = [
   { icon: History, title: "git 기록 함께 보기", body: "활동 요약에 그 기간의 커밋 제목도 모아 보여 줘요." },
   { icon: Moon, title: "다크 모드", body: "앱과 이 사이트 모두 같은 색으로 어두운 화면을 지원해요." },
   { icon: Accessibility, title: "큰 글자·고대비", body: "글자 크기 200%와 고대비 모드에서도 잘리지 않게 만들었어요." },
-  { icon: Keyboard, title: "키보드로 다", body: "모든 단추에 키보드로 닿고, 저장은 Ctrl+S로 해요." },
+  { icon: Keyboard, title: "키보드로 다", body: "모든 단추에 키보드로 닿고, 저장은 Ctrl+S(Mac은 ⌘S)로 해요." },
 ];
 
 const SAFETY = [
@@ -60,11 +66,22 @@ const SAFETY = [
   {
     icon: MessageSquareText,
     title: "AI에는 꼭 필요한 것만",
-    body: "AI 기능은 켤 때만 써요. 파일 이름·경로·크기·날짜만 보내고 홈 폴더 이름은 ~로 가려요. 보내기 전에 먼저 보여 줘요.",
+    body: "AI 기능은 켤 때만 써요. 파일 내용은 보내지 않고 이름·경로·크기·날짜만 보내요(활동 요약은 git 커밋 제목도). 홈 폴더 이름은 ~로 가리고, 보내기 전에 먼저 보여 줘요.",
   },
 ];
 
-function JsonLd() {
+/** Structured data for search engines, from the releases known at build time. */
+async function JsonLd() {
+  const releases = await fetchReleasesAtBuild();
+  const latest = pickLatest(releases);
+  const installers = (["windows", "mac"] as const)
+    .map((p) => latest[p] && primaryFile(latest[p].files))
+    .filter((f) => f !== undefined);
+  const builtVersions = (["windows", "mac"] as const)
+    .map((p) => latest[p]?.release)
+    .filter((r) => r !== undefined)
+    .sort((a, b) => compareVersions(b.version, a.version));
+  const newest = builtVersions[0] ?? newestVersion(releases);
   const data = [
     {
       "@context": "https://schema.org",
@@ -73,11 +90,16 @@ function JsonLd() {
       alternateName: SITE.englishName,
       description: SITE.description,
       applicationCategory: "UtilitiesApplication",
-      operatingSystem: "Windows 10, Windows 11, macOS",
+      operatingSystem: SITE.operatingSystem,
+      ...(newest ? { softwareVersion: newest.version, datePublished: newest.date.slice(0, 10) } : {}),
       url: absoluteUrl("/"),
-      downloadUrl: absoluteUrl("/#download"),
+      downloadUrl: installers.length > 0 ? installers.map((f) => f.url) : absoluteUrl("/#download"),
+      installUrl: absoluteUrl("/#first-run"),
+      releaseNotes: absoluteUrl("/updates/"),
       image: absoluteUrl("/og.png"),
+      screenshot: absoluteUrl("/screens/tree-light.png"),
       inLanguage: "ko",
+      isAccessibleForFree: true,
       offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" },
     },
     {
@@ -127,7 +149,7 @@ export default function Home() {
           <DownloadButtons />
           <p className="hero-meta">
             무료 · {SITE.requirements.windows} · {SITE.requirements.mac} ·{" "}
-            <a href="#first-run">처음 열 때 경고가 나오면</a>
+            <a href="#first-run">설치하고 처음 여는 법</a>
           </p>
         </div>
       </section>
@@ -209,12 +231,16 @@ export default function Home() {
             }
             body={
               <>
-                어느 화면에서든 <Kbd>Ctrl</Kbd>+<Kbd>Alt</Kbd>+<Kbd>Space</Kbd>를 누르면 검색 창이 떠요. 이름은 적는
-                동안 바로 찾고, &ldquo;지난주에 만든 발표 자료&rdquo;처럼 문장으로 적고 Enter를 누르면 AI가 뜻으로
-                찾아요.
+                어느 화면에서든 <BothKeys win={["Ctrl", "Alt", "Space"]} mac={["⇧", "⌘", "Space"]} />를 누르면 검색
+                창이 떠요. 이름은 적는 동안 바로 찾고, &ldquo;지난주에 만든 발표 자료&rdquo;처럼 문장으로 적고 Enter를
+                누르면 AI가 뜻으로 찾아요.
               </>
             }
-            points={["Enter로 열고, Ctrl+Enter로 구조도에서 위치를 봐요", "단축키는 설정에서 바꿀 수 있어요", "한 번 읽은 프로젝트 안에서 찾아요"]}
+            points={[
+              "Enter로 열고, Ctrl+Enter(Mac은 ⌘Enter)로 구조도에서 위치를 봐요",
+              "단축키는 설정에서 바꿀 수 있어요",
+              "한 번 읽은 프로젝트 안에서 찾아요",
+            ]}
             demo={<SearchDemo />}
           />
 
@@ -306,7 +332,11 @@ export default function Home() {
             <Reveal className="step">
               <span className="step-num">1</span>
               <h3>설치해요</h3>
-              <p>아래에서 Windows나 Mac용 설치 파일을 받아 실행해요. 처음 열 때 경고가 나오면 안내대로 열면 돼요.</p>
+              <p>
+                아래에서 Windows나 Mac용 파일을 받아요. Windows는 설치 파일을 실행하고, Mac은 dmg를 열어 응용 프로그램
+                폴더로 끌어다 놓아요. 처음 열 때 경고가 나오면 <a href="#first-run">안내</a>대로
+                열면 돼요.
+              </p>
               <div className="step-visual grid-paper" aria-hidden>
                 <div className="mini-installer">
                   <span style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, color: "var(--text)" }}>
@@ -359,12 +389,7 @@ export default function Home() {
               자주 묻는 질문
             </h2>
             <p>더 궁금한 게 있거나 문제가 생기면 알려 주세요.</p>
-            <a
-              className="btn btn-outline"
-              href={`https://github.com/${SITE.repo}/issues`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            <a className="btn btn-outline" href={ISSUES_URL} target="_blank" rel="noopener noreferrer">
               문의하기
             </a>
           </Reveal>
@@ -376,30 +401,58 @@ export default function Home() {
         <div className="grid-bg" aria-hidden />
         <div className="container">
           <h2 id="download-title">이제, 내 프로젝트 폴더부터.</h2>
-          <p className="lead">Windows와 Mac용 프로젝트 정리를 무료로 받아 보세요.</p>
+          <p className="lead">
+            Windows 10·11(64비트)과 macOS 13 이상(Apple 실리콘·Intel)에서 쓰는 프로젝트 정리를 무료로 받아 보세요.
+          </p>
           <DownloadButtons tone="band" />
           <VersionLine />
           <p className="update-note">새 버전이 나오면 앱이 먼저 알려 주고, 누르면 업데이트돼요. 설정과 기록은 그대로 남아요.</p>
 
           <div className="warn-box" id="first-run">
-            <h3>처음 열 때 경고가 나오면</h3>
+            <h3>설치하고 처음 열기</h3>
             <p>
-              아직 Microsoft·Apple 개발자 서명을 받기 전이라 처음 한 번 보안 경고가 떠요. 이 사이트에서 받은 파일이라면
-              아래처럼 열면 돼요.
+              아직 Microsoft·Apple 코드 서명을 받기 전이라 처음 한 번 보안 경고가 떠요. 이 사이트나{" "}
+              <a href={RELEASES_URL} target="_blank" rel="noopener noreferrer">
+                GitHub 릴리스
+              </a>
+              에서 받은 파일이라면 아래처럼 열면 돼요. 한 번 열고 나면 다음부터는 그냥 열려요.
             </p>
-            <div className="warn-row">
+            <div className="warn-row" id="install-windows">
               <strong>Windows</strong>
-              <span>
-                브라우저가 &lsquo;자주 다운로드되지 않는 파일&rsquo;이라고 하면 &lsquo;유지&rsquo;를 눌러요. 설치 파일을 열 때
-                &lsquo;Windows의 PC 보호&rsquo; 창이 뜨면 &lsquo;추가 정보&rsquo; › &lsquo;실행&rsquo;을 눌러요.
-              </span>
+              <ol>
+                <li>
+                  받은 설치 파일(FileCleaner_버전_x64-setup.exe)을 실행해요. 브라우저가 &lsquo;자주 다운로드되지 않는
+                  파일&rsquo;이라고 하면 &lsquo;유지&rsquo;를 눌러요.
+                </li>
+                <li>
+                  &lsquo;Windows의 PC 보호&rsquo; 창이 뜨면 &lsquo;추가 정보&rsquo; › &lsquo;실행&rsquo;을 눌러요.
+                </li>
+                <li>설치가 끝나면 시작 메뉴에서 &lsquo;프로젝트 정리&rsquo;를 열어요.</li>
+              </ol>
             </div>
-            <div className="warn-row">
+            <div className="warn-row" id="install-mac">
               <strong>Mac</strong>
-              <span>
-                &lsquo;열 수 없음&rsquo; 창이 뜨면 &lsquo;완료&rsquo;를 누른 뒤, 시스템 설정 › 개인정보 보호 및 보안 맨 아래에서
-                &lsquo;그래도 열기&rsquo;를 누르고 다시 열어요.
-              </span>
+              <div>
+                <ol>
+                  <li>
+                    받은 디스크 이미지(FileCleaner_버전_universal.dmg)를 열고, &lsquo;프로젝트 정리&rsquo;를 응용 프로그램
+                    폴더로 끌어다 놓아요. Apple 실리콘과 Intel Mac 모두 같은 파일이에요.
+                  </li>
+                  <li>
+                    응용 프로그램 폴더에서 앱을 열어요. &lsquo;열 수 없음&rsquo; 창이 뜨면 &lsquo;완료&rsquo;를 눌러
+                    닫아요.
+                  </li>
+                  <li>
+                    시스템 설정 › 개인정보 보호 및 보안을 열고, 맨 아래 보안 항목에서 &lsquo;그래도 열기&rsquo;를 눌러요.
+                    다시 묻는 창에서도 &lsquo;그래도 열기&rsquo;를 누르고 암호(또는 Touch ID)로 확인해요.
+                  </li>
+                </ol>
+                <p className="warn-sub">
+                  macOS 13·14에서는 앱을 Control-클릭 › &lsquo;열기&rsquo;로도 열 수 있어요. macOS 15부터는 이 방법이
+                  막혀서 3번처럼 열어요. 데스크탑·문서·다운로드 폴더를 처음 읽을 때 접근을 허용할지 물으면
+                  &lsquo;허용&rsquo;을 눌러요.
+                </p>
+              </div>
             </div>
             <HashList />
           </div>

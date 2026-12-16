@@ -2,25 +2,9 @@
 
 import { Check, Copy, Download } from "lucide-react";
 import { useEffect, useState } from "react";
+import { detectOS, type VisitorOS } from "@/lib/platform";
 import { archLabel, formatSize, primaryFile, type Download as DL, type Platform } from "@/lib/releases";
 import { useReleases } from "./ReleaseContext";
-
-type OS = Platform | "mobile" | "other";
-
-function detectOS(): OS {
-  const ua = navigator.userAgent;
-  const uaPlatform = (navigator as Navigator & { userAgentData?: { platform?: string; mobile?: boolean } })
-    .userAgentData;
-  if (uaPlatform?.mobile || /Android|iPhone|iPad|iPod/i.test(ua)) {
-    // iPadOS reports itself as Mac; touch points tell it apart.
-    return "mobile";
-  }
-  if (/Macintosh|Mac OS X/i.test(ua) && navigator.maxTouchPoints > 1) return "mobile";
-  const p = uaPlatform?.platform ?? navigator.platform ?? "";
-  if (/Win/i.test(p) || /Windows/i.test(ua)) return "windows";
-  if (/Mac/i.test(p) || /Macintosh/i.test(ua)) return "mac";
-  return "other";
-}
 
 const NAMES: Record<Platform, string> = { windows: "Windows", mac: "Mac" };
 
@@ -42,7 +26,7 @@ function WindowsMark() {
 
 export function DownloadButtons({ tone = "light" }: { tone?: "light" | "band" }) {
   const { latest } = useReleases();
-  const [os, setOs] = useState<OS>("other");
+  const [os, setOs] = useState<VisitorOS>("other");
   const [started, setStarted] = useState<Platform | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -100,10 +84,18 @@ export function DownloadButtons({ tone = "light" }: { tone?: "light" | "band" })
     <div>
       <div className="hero-cta">{order.map(button)}</div>
       <div className="download-note" aria-live="polite">
-        {started ? (
+        {started === "mac" ? (
+          <>
+            다운로드가 시작됐어요. dmg를 열어 앱을 응용 프로그램 폴더로 옮긴 뒤, 처음 열 때 막히면{" "}
+            <a href="#install-mac" className="text-link">
+              이렇게 열어요
+            </a>
+            .
+          </>
+        ) : started ? (
           <>
             다운로드가 시작됐어요. 처음 열 때 경고가 나오면{" "}
-            <a href="#first-run" className="text-link">
+            <a href="#install-windows" className="text-link">
               이렇게 열어요
             </a>
             .

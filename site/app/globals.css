@@ -305,6 +305,12 @@ button {
   flex: none;
   transition: transform 120ms var(--ease-out), background-color 120ms, border-color 120ms;
 }
+.keys {
+  white-space: nowrap;
+}
+.keys-mac .keys-part + .keys-part {
+  margin-left: 3px;
+}
 .kbd.is-down {
   transform: translateY(1px);
   border-bottom-width: 1px;
@@ -2021,7 +2027,19 @@ html[data-theme="dark"] .theme-img-light {
   color: var(--band-text);
   display: flex;
   align-items: center;
+  align-self: start;
   gap: 8px;
+}
+.warn-row ol {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 6px;
+}
+.warn-sub {
+  margin: 10px 0 0;
+  color: var(--band-muted);
+  font-size: 0.84rem;
 }
 .hash-list {
   margin: 14px 0 0;
@@ -2055,7 +2073,7 @@ html[data-theme="dark"] .theme-img-light {
   color: var(--muted);
   margin: 12px 0 0;
 }
-.footer-grid h3 {
+.footer-grid h2 {
   margin: 0 0 12px;
   font-size: 0.86rem;
   color: var(--text);
@@ -2231,6 +2249,24 @@ html[data-theme="dark"] .theme-img-light {
 .prose a {
   color: var(--brand-ink);
 }
+.prose-summary {
+  margin: 0 0 28px;
+  padding: 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-soft);
+}
+.prose .prose-summary h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.prose-summary ul {
+  margin: 10px 0 0;
+}
+.page-hero .page-hero-links {
+  margin-top: 12px;
+  font-size: 0.95rem;
+}
 
 /* ── 데모 검색 창(어디서나 Ctrl+Alt+Space) ─────────── */
 
@@ -2300,7 +2336,7 @@ html[data-theme="dark"] .theme-img-light {
     grid-template-columns: 1fr;
   }
   .release {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
   .release-meta {

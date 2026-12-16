@@ -1,4 +1,10 @@
+import type { Metadata } from "next";
 import { SiteLink as Link } from "@/components/SiteLink";
+
+// Next.js adds <meta name="robots" content="noindex"> to this page by itself.
+export const metadata: Metadata = {
+  title: "페이지를 찾지 못했어요",
+};
 
 export default function NotFound() {
   return (

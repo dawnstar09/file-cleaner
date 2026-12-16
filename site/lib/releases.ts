@@ -50,10 +50,14 @@ interface GhRelease {
 
 export const RELEASES_API = `https://api.github.com/repos/${SITE.repo}/releases?per_page=30`;
 
+/**
+ * Installers only. Everything else a release carries is skipped: updater payloads (.app.tar.gz),
+ * signatures (.sig), latest.json and SHA256SUMS.txt.
+ */
 function classify(asset: GhAsset): Download | null {
   const name = asset.name;
   const lower = name.toLowerCase();
-  if (lower.endsWith(".sig") || lower.endsWith(".json") || lower.endsWith(".tar.gz")) return null;
+  if (lower.endsWith(".sig") || lower.endsWith(".json") || lower.endsWith(".tar.gz") || lower.endsWith(".txt")) return null;
 
   let platform: Platform | null = null;
   if (/\.(exe|msi)$/.test(lower)) platform = "windows";
@@ -91,6 +95,23 @@ export function parseReleases(json: unknown): Release[] {
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
 }
 
+/** Compares "1.0.10" and "1.0.9" by number (a leading v and -suffixes are ignored). */
+export function compareVersions(a: string, b: string): number {
+  const parts = (v: string) =>
+    v
+      .replace(/^v/i, "")
+      .split(/[.+-]/)
+      .slice(0, 3)
+      .map((n) => Number.parseInt(n, 10) || 0);
+  const x = parts(a);
+  const y = parts(b);
+  for (let i = 0; i < 3; i++) {
+    const d = (x[i] ?? 0) - (y[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
 export function pickLatest(releases: Release[]): LatestDownloads {
   const out: LatestDownloads = {};
   for (const platform of ["windows", "mac"] as const) {
@@ -109,20 +130,6 @@ export function primaryFile(files: Download[]): Download | undefined {
     // Prefer a setup installer over a bare msi on Windows.
     return Number(!/setup/i.test(a.name)) - Number(!/setup/i.test(b.name));
   })[0];
-}
-
-/** Build time: fetched once while the static pages render. Never throws. */
-export async function fetchReleasesAtBuild(): Promise<Release[]> {
-  try {
-    const headers: Record<string, string> = { Accept: "application/vnd.github+json" };
-    const token = process.env.GITHUB_TOKEN;
-    if (token) headers.Authorization = `Bearer ${token}`;
-    const res = await fetch(RELEASES_API, { headers, cache: "force-cache" });
-    if (!res.ok) return [];
-    return parseReleases(await res.json());
-  } catch {
-    return [];
-  }
 }
 
 const CACHE_KEY = "fc-releases-v1";

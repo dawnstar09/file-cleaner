@@ -58,8 +58,9 @@ export function Markdown({ source }: { source: string }) {
 
     const h = /^(#{1,4})\s+(.*)$/.exec(line);
     if (h) {
-      const level = Math.min(4, h[1].length + 2);
-      const Tag = `h${level}` as "h3" | "h4" | "h5" | "h6";
+      // The release title above is an h2, so "#" and "##" become h3, "###" h4, "####" h5.
+      const level = Math.max(3, h[1].length + 1);
+      const Tag = `h${level}` as "h3" | "h4" | "h5";
       blocks.push(<Tag key={k++}>{inline(h[2], `h${k}`)}</Tag>);
       i++;
       continue;

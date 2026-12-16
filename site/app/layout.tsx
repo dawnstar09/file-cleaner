@@ -6,14 +6,16 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { themeBootScript } from "@/components/ThemeToggle";
 import { SearchOverlay } from "@/components/demos/Search";
-import { fetchReleasesAtBuild } from "@/lib/releases";
-import { absoluteUrl, SITE } from "@/lib/site";
+import { fetchReleasesAtBuild } from "@/lib/releases-build";
+import { SITE } from "@/lib/site";
 
-const verificationOther: Record<string, string> = {};
-if (process.env.NEXT_PUBLIC_NAVER_VERIFICATION) {
-  verificationOther["naver-site-verification"] = process.env.NEXT_PUBLIC_NAVER_VERIFICATION;
-}
+// Search console ownership codes, from the repository variables GOOGLE_SITE_VERIFICATION and
+// NAVER_SITE_VERIFICATION (see .github/workflows/pages.yml). Left out when empty.
+const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION?.trim();
+const naverVerification = process.env.NEXT_PUBLIC_NAVER_VERIFICATION?.trim();
 
+// Canonical, Open Graph, Twitter and the RSS link are set per page (lib/seo.ts), so the 404
+// page does not claim to be the home page.
 export const metadata: Metadata = {
   metadataBase: new URL(`${SITE.url}/`),
   title: { default: SITE.title, template: `%s | ${SITE.name}` },
@@ -21,26 +23,9 @@ export const metadata: Metadata = {
   keywords: [...SITE.keywords],
   applicationName: SITE.name,
   authors: [{ name: SITE.name }],
-  alternates: { canonical: absoluteUrl("/") },
-  openGraph: {
-    type: "website",
-    locale: "ko_KR",
-    url: absoluteUrl("/"),
-    siteName: SITE.name,
-    title: SITE.title,
-    description: SITE.description,
-    images: [{ url: absoluteUrl("/og.png"), width: 1200, height: 630, alt: `${SITE.name} — 폴더 구조도와 캐시 정리` }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: SITE.title,
-    description: SITE.description,
-    images: [absoluteUrl("/og.png")],
-  },
-  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
   verification: {
-    ...(process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION ? { google: process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION } : {}),
-    ...(Object.keys(verificationOther).length ? { other: verificationOther } : {}),
+    ...(googleVerification ? { google: googleVerification } : {}),
+    ...(naverVerification ? { other: { "naver-site-verification": naverVerification } } : {}),
   },
   formatDetection: { telephone: false, email: false, address: false },
 };

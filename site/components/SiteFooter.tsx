@@ -14,7 +14,7 @@ export function SiteFooter() {
             <p>폴더는 한눈에, 정리는 한 번에.</p>
           </div>
           <div>
-            <h3>제품</h3>
+            <h2>제품</h2>
             <ul>
               <li>
                 <Link href="/#features">할 수 있는 일</Link>
@@ -25,10 +25,13 @@ export function SiteFooter() {
               <li>
                 <Link href="/updates/">업데이트 소식</Link>
               </li>
+              <li>
+                <Link href="/updates/rss.xml">RSS</Link>
+              </li>
             </ul>
           </div>
           <div>
-            <h3>도움말</h3>
+            <h2>도움말</h2>
             <ul>
               <li>
                 <Link href="/#start">사용 방법</Link>
@@ -44,10 +47,13 @@ export function SiteFooter() {
             </ul>
           </div>
           <div>
-            <h3>정보</h3>
+            <h2>정보</h2>
             <ul>
               <li>
                 <Link href="/privacy/">개인정보 처리방침</Link>
+              </li>
+              <li>
+                <Link href="/terms/">이용약관</Link>
               </li>
               <li>
                 <a href={RELEASES_URL} target="_blank" rel="noopener noreferrer">
@@ -64,7 +70,7 @@ export function SiteFooter() {
         </div>
         <div className="footer-bottom">
           <span>© 2026 {SITE.name}</span>
-          <span>Windows는 Microsoft, Mac은 Apple, Claude는 Anthropic, ChatGPT는 OpenAI의 상표예요.</span>
+          <span>Windows는 Microsoft, Mac·macOS는 Apple, Claude는 Anthropic, ChatGPT는 OpenAI의 상표예요.</span>
         </div>
       </div>
     </footer>

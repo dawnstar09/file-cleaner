@@ -3,7 +3,8 @@
 import { CornerDownLeft, Search as SearchIcon, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { sleep, useInView, useReducedMotion } from "@/lib/hooks";
-import { FileTile, Kbd, WindowFrame, type Kind } from "../ui";
+import { isSearchShortcut, useVisitorOS } from "@/lib/platform";
+import { FileTile, Kbd, Keys, WindowFrame, type Kind } from "../ui";
 
 interface MockFile {
   name: string;
@@ -86,6 +87,7 @@ export function Palette({
   const reduced = useReducedMotion();
   const listId = useId();
   const [ref, inView] = useInView<HTMLDivElement>({ threshold: 0.4, once: false });
+  const mac = useVisitorOS() === "mac";
 
   const runSentence = useCallback(async (text: string) => {
     setMode("thinking");
@@ -197,9 +199,15 @@ export function Palette({
         />
         <span className="palette-mode">{mode === "name" ? "이름" : "문장 검색"}</span>
       </div>
-      <ul className="palette-results" id={listId} role="listbox" aria-label="검색 결과">
+      {/* A listbox only while it has options; the empty and "searching" messages are plain list text. */}
+      <ul
+        className="palette-results"
+        id={listId}
+        role={mode !== "thinking" && results.length > 0 ? "listbox" : undefined}
+        aria-label="검색 결과"
+      >
         {mode === "thinking" ? (
-          <li className="thinking" role="presentation" style={{ display: "flex" }}>
+          <li className="thinking" style={{ display: "flex" }}>
             <span className="dots" aria-hidden>
               <span />
               <span />
@@ -226,7 +234,7 @@ export function Palette({
             </li>
           ))
         ) : (
-          <li className="palette-empty" role="presentation">
+          <li className="palette-empty">
             {q.trim()
               ? showSentenceHint
                 ? "Enter를 누르면 문장의 뜻으로 찾아요."
@@ -247,7 +255,7 @@ export function Palette({
           <CornerDownLeft size={13} /> 열기 · 문장 검색
         </span>
         <span>
-          <Kbd>Ctrl</Kbd>+<Kbd>Enter</Kbd> 구조도에서 보기
+          <Keys keys={mac ? ["⌘", "Enter"] : ["Ctrl", "Enter"]} mac={mac} /> 구조도에서 보기
         </span>
         <span style={{ marginLeft: "auto" }}>
           <Kbd>Esc</Kbd> 닫기
@@ -257,13 +265,28 @@ export function Palette({
   );
 }
 
-/** Live key caps: they light up while the visitor holds Ctrl, Alt and Space. */
-function useHeldKeys() {
-  const [held, setHeld] = useState({ ctrl: false, alt: false, space: false });
+interface Held {
+  ctrl: boolean;
+  alt: boolean;
+  shift: boolean;
+  meta: boolean;
+  space: boolean;
+}
+const NONE: Held = { ctrl: false, alt: false, shift: false, meta: false, space: false };
+
+/** Live key caps: they light up while the visitor holds the shortcut's keys. */
+function useHeldKeys(): Held {
+  const [held, setHeld] = useState<Held>(NONE);
   useEffect(() => {
     const on = (e: KeyboardEvent) =>
-      setHeld({ ctrl: e.ctrlKey, alt: e.altKey, space: e.type === "keydown" && e.code === "Space" });
-    const reset = () => setHeld({ ctrl: false, alt: false, space: false });
+      setHeld({
+        ctrl: e.ctrlKey,
+        alt: e.altKey,
+        shift: e.shiftKey,
+        meta: e.metaKey,
+        space: e.type === "keydown" && e.code === "Space",
+      });
+    const reset = () => setHeld(NONE);
     window.addEventListener("keydown", on);
     window.addEventListener("keyup", on);
     window.addEventListener("blur", reset);
@@ -276,6 +299,17 @@ function useHeldKeys() {
   return held;
 }
 
+/** The app's search shortcut for this visitor: ⇧⌘Space on a Mac, Ctrl+Alt+Space elsewhere. */
+export function SearchShortcut({ held }: { held?: Held }) {
+  const mac = useVisitorOS() === "mac";
+  const h = held ?? NONE;
+  return mac ? (
+    <Keys keys={["⇧", "⌘", "Space"]} mac down={[h.shift, h.meta, h.space]} />
+  ) : (
+    <Keys keys={["Ctrl", "Alt", "Space"]} down={[h.ctrl, h.alt, h.space]} />
+  );
+}
+
 export function SearchDemo() {
   const held = useHeldKeys();
   return (
@@ -285,7 +319,7 @@ export function SearchDemo() {
       </WindowFrame>
       <p className="shortcut-line">
         지금 이 페이지에서
-        <Kbd down={held.ctrl}>Ctrl</Kbd>+<Kbd down={held.alt}>Alt</Kbd>+<Kbd down={held.space}>Space</Kbd>를 눌러 보세요.
+        <SearchShortcut held={held} />를 눌러 보세요.
       </p>
     </div>
   );
@@ -298,7 +332,8 @@ export function SearchOverlay() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey && e.altKey && e.code === "Space") {
+      // Both the Windows (Ctrl+Alt+Space) and the Mac (⇧⌘Space) shortcut open it, on any computer.
+      if (isSearchShortcut(e)) {
         e.preventDefault();
         setOpen((v) => {
           if (!v) lastFocus.current = document.activeElement as HTMLElement | null;

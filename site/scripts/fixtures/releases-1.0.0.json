@@ -1,0 +1,81 @@
+[
+  {
+    "tag_name": "v1.0.1",
+    "name": "프로젝트 정리 1.0.1",
+    "body": "## 첫 정식 출시\n\n프로젝트 정리가 1.0.0으로 정식 출시됐어요. 그동안 시험판을 써 보고 의견을 주셔서 고마워요.\n\n- **Windows와 macOS에서 모두 써요.** Windows 10·11(64비트)과 macOS 13 이상(Apple 실리콘·Intel 모두)을 지원해요.\n- **자동 업데이트가 생겼어요.** 새 버전이 나오면 앱 위쪽에 \"새 버전이 나왔어요\" 알림이 떠요. [지금 업데이트]를 누르면 받고, 다시 시작하면 적용돼요. 저장이나 정리가 도는 중에는 끝날 때까지 기다려요. 설정 › 업데이트에서 직접 확인하거나 자동 확인을 끌 수 있어요.\n\n## 이런 걸 할 수 있어요\n\n- **구조도**: 폴더를 트리와 버블 맵으로 보고, 옮기기·이름 바꾸기·새 폴더·휴지통으로를 먼저 초안으로 해 봐요. \"이대로 저장할까요?\"를 거친 뒤에만 실제 파일이 바뀌어요.\n- **안전한 저장**: 열려 있는 파일, 공간 부족, 휴지통에 못 넣는 항목을 미리 확인하고, 이미 있는 파일은 덮어쓰지 않아요. 저장한 것은 기록에서 되돌릴 수 있어요.\n- **캐시 정리**: `node_modules`, `__pycache__`처럼 다시 생기는 파일을 찾아 휴지통으로 보내요. 휴지통에 못 넣는 항목은 한 번 더 확인한 뒤 바로 삭제할 수 있어요.\n- **휴지통 보기**: 휴지통 안의 파일을 찾아보고 원래 자리로 되살려요.\n- **자동 정리**: 프로젝트마다 고른 캐시를 매일·매주·매달 휴지통으로 보내요.\n- **활동 요약과 AI 연결**: 기간 동안 바뀐 것을 모아 보고, 내 컴퓨터의 Claude Code·Codex·Gemini CLI·Ollama나 API 키로 요약해요. 보내는 것은 파일 이름·크기·날짜뿐이에요.\n- **단축키 검색**: 단축키로 검색 창을 띄워 파일 이름이나 문장으로 찾아요.\n- **접근성**: 키보드만으로 모두 쓸 수 있고, 밝게·어둡게·고대비와 큰 글자를 지원해요.\n\n## 설치할 때\n\n- 아직 코드 서명 전이라 처음 열 때 경고가 떠요.\n  - Windows: \"Windows의 PC 보호\" 창에서 **추가 정보 › 실행**을 눌러요.\n  - macOS: 처음 한 번은 앱을 **Control-클릭 › 열기**로 열어요. 막히면 **시스템 설정 › 개인정보 보호 및 보안**에서 **그래도 열기**를 눌러요.\n- 0.3.x 시험판을 쓰던 Windows에서는 1.0.0을 그대로 위에 설치하면 돼요. 설정과 기록은 그대로 남아요. 시험판에는 자동 업데이트가 없어서 이번 한 번만 직접 설치해 주세요.\n\n## 내려받기\n\n| 컴퓨터 | 파일 |\n| --- | --- |\n| Windows 10·11 (64비트) | [FileCleaner_1.0.0_x64-setup.exe](https://github.com/dawnstar09/file-cleaner/releases/download/v1.0.0/FileCleaner_1.0.0_x64-setup.exe) |\n| macOS 13 이상 (Apple 실리콘·Intel) | [FileCleaner_1.0.0_universal.dmg](https://github.com/dawnstar09/file-cleaner/releases/download/v1.0.0/FileCleaner_1.0.0_universal.dmg) |\n\n이미 설치했다면 앱이 새 버전을 알려 줘요(설정 › 업데이트).\n\n**처음 설치할 때 (아직 코드 서명 전이에요)**\n- Windows: \"Windows의 PC 보호\" 창이 뜨면 **추가 정보 › 실행**을 눌러요.\n- macOS: DMG를 열어 앱을 응용 프로그램 폴더로 끌어 놓아요. 처음 열 때 막히면 **시스템 설정 › 개인정보 보호 및 보안**의 맨 아래에서 **그래도 열기**를 눌러요(macOS 13·14는 앱을 Control-클릭 › 열기로도 돼요).\n\n파일 확인값(SHA-256)은 SHA256SUMS.txt에 있어요.\n",
+    "draft": true,
+    "prerelease": false,
+    "published_at": null,
+    "created_at": "2026-12-16T02:40:00Z",
+    "html_url": "https://github.com/dawnstar09/file-cleaner/releases/tag/untagged-x",
+    "assets": []
+  },
+  {
+    "tag_name": "v1.0.0",
+    "name": "프로젝트 정리 1.0.0",
+    "body": "## 첫 정식 출시\n\n프로젝트 정리가 1.0.0으로 정식 출시됐어요. 그동안 시험판을 써 보고 의견을 주셔서 고마워요.\n\n- **Windows와 macOS에서 모두 써요.** Windows 10·11(64비트)과 macOS 13 이상(Apple 실리콘·Intel 모두)을 지원해요.\n- **자동 업데이트가 생겼어요.** 새 버전이 나오면 앱 위쪽에 \"새 버전이 나왔어요\" 알림이 떠요. [지금 업데이트]를 누르면 받고, 다시 시작하면 적용돼요. 저장이나 정리가 도는 중에는 끝날 때까지 기다려요. 설정 › 업데이트에서 직접 확인하거나 자동 확인을 끌 수 있어요.\n\n## 이런 걸 할 수 있어요\n\n- **구조도**: 폴더를 트리와 버블 맵으로 보고, 옮기기·이름 바꾸기·새 폴더·휴지통으로를 먼저 초안으로 해 봐요. \"이대로 저장할까요?\"를 거친 뒤에만 실제 파일이 바뀌어요.\n- **안전한 저장**: 열려 있는 파일, 공간 부족, 휴지통에 못 넣는 항목을 미리 확인하고, 이미 있는 파일은 덮어쓰지 않아요. 저장한 것은 기록에서 되돌릴 수 있어요.\n- **캐시 정리**: `node_modules`, `__pycache__`처럼 다시 생기는 파일을 찾아 휴지통으로 보내요. 휴지통에 못 넣는 항목은 한 번 더 확인한 뒤 바로 삭제할 수 있어요.\n- **휴지통 보기**: 휴지통 안의 파일을 찾아보고 원래 자리로 되살려요.\n- **자동 정리**: 프로젝트마다 고른 캐시를 매일·매주·매달 휴지통으로 보내요.\n- **활동 요약과 AI 연결**: 기간 동안 바뀐 것을 모아 보고, 내 컴퓨터의 Claude Code·Codex·Gemini CLI·Ollama나 API 키로 요약해요. 보내는 것은 파일 이름·크기·날짜뿐이에요.\n- **단축키 검색**: 단축키로 검색 창을 띄워 파일 이름이나 문장으로 찾아요.\n- **접근성**: 키보드만으로 모두 쓸 수 있고, 밝게·어둡게·고대비와 큰 글자를 지원해요.\n\n## 설치할 때\n\n- 아직 코드 서명 전이라 처음 열 때 경고가 떠요.\n  - Windows: \"Windows의 PC 보호\" 창에서 **추가 정보 › 실행**을 눌러요.\n  - macOS: 처음 한 번은 앱을 **Control-클릭 › 열기**로 열어요. 막히면 **시스템 설정 › 개인정보 보호 및 보안**에서 **그래도 열기**를 눌러요.\n- 0.3.x 시험판을 쓰던 Windows에서는 1.0.0을 그대로 위에 설치하면 돼요. 설정과 기록은 그대로 남아요. 시험판에는 자동 업데이트가 없어서 이번 한 번만 직접 설치해 주세요.\n\n## 내려받기\n\n| 컴퓨터 | 파일 |\n| --- | --- |\n| Windows 10·11 (64비트) | [FileCleaner_1.0.0_x64-setup.exe](https://github.com/dawnstar09/file-cleaner/releases/download/v1.0.0/FileCleaner_1.0.0_x64-setup.exe) |\n| macOS 13 이상 (Apple 실리콘·Intel) | [FileCleaner_1.0.0_universal.dmg](https://github.com/dawnstar09/file-cleaner/releases/download/v1.0.0/FileCleaner_1.0.0_universal.dmg) |\n\n이미 설치했다면 앱이 새 버전을 알려 줘요(설정 › 업데이트).\n\n**처음 설치할 때 (아직 코드 서명 전이에요)**\n- Windows: \"Windows의 PC 보호\" 창이 뜨면 **추가 정보 › 실행**을 눌러요.\n- macOS: DMG를 열어 앱을 응용 프로그램 폴더로 끌어 놓아요. 처음 열 때 막히면 **시스템 설정 › 개인정보 보호 및 보안**의 맨 아래에서 **그래도 열기**를 눌러요(macOS 13·14는 앱을 Control-클릭 › 열기로도 돼요).\n\n파일 확인값(SHA-256)은 SHA256SUMS.txt에 있어요.\n",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2026-12-16T03:00:00Z",
+    "created_at": "2026-12-16T02:40:00Z",
+    "html_url": "https://github.com/dawnstar09/file-cleaner/releases/tag/v1.0.0",
+    "assets": [
+      {
+        "name": "FileCleaner_1.0.0_x64-setup.exe",
+        "size": 9437184,
+        "browser_download_url": "https://github.com/dawnstar09/file-cleaner/releases/download/v1.0.0/FileCleaner_1.0.0_x64-setup.exe",
+        "digest": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "content_type": "application/octet-stream",
+        "state": "uploaded"
+      },
+      {
+        "name": "FileCleaner_1.0.0_x64-setup.exe.sig",
+        "size": 420,
+        "browser_download_url": "https://github.com/dawnstar09/file-cleaner/releases/download/v1.0.0/FileCleaner_1.0.0_x64-setup.exe.sig",
+        "digest": "sha256:b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+        "content_type": "application/octet-stream",
+        "state": "uploaded"
+      },
+      {
+        "name": "FileCleaner_1.0.0_universal.dmg",
+        "size": 18350080,
+        "browser_download_url": "https://github.com/dawnstar09/file-cleaner/releases/download/v1.0.0/FileCleaner_1.0.0_universal.dmg",
+        "digest": "sha256:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+        "content_type": "application/octet-stream",
+        "state": "uploaded"
+      },
+      {
+        "name": "FileCleaner_1.0.0_universal.app.tar.gz",
+        "size": 17825792,
+        "browser_download_url": "https://github.com/dawnstar09/file-cleaner/releases/download/v1.0.0/FileCleaner_1.0.0_universal.app.tar.gz",
+        "digest": "sha256:d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+        "content_type": "application/octet-stream",
+        "state": "uploaded"
+      },
+      {
+        "name": "FileCleaner_1.0.0_universal.app.tar.gz.sig",
+        "size": 420,
+        "browser_download_url": "https://github.com/dawnstar09/file-cleaner/releases/download/v1.0.0/FileCleaner_1.0.0_universal.app.tar.gz.sig",
+        "digest": "sha256:e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5",
+        "content_type": "application/octet-stream",
+        "state": "uploaded"
+      },
+      {
+        "name": "latest.json",
+        "size": 1310,
+        "browser_download_url": "https://github.com/dawnstar09/file-cleaner/releases/download/v1.0.0/latest.json",
+        "digest": "sha256:f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6",
+        "content_type": "application/octet-stream",
+        "state": "uploaded"
+      },
+      {
+        "name": "SHA256SUMS.txt",
+        "size": 420,
+        "browser_download_url": "https://github.com/dawnstar09/file-cleaner/releases/download/v1.0.0/SHA256SUMS.txt",
+        "digest": "sha256:0707070707070707070707070707070707070707070707070707070707070707",
+        "content_type": "application/octet-stream",
+        "state": "uploaded"
+      }
+    ]
+  }
+]

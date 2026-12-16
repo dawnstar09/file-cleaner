@@ -137,7 +137,7 @@ export function ActivityDemo() {
               return (
                 <div className="act-row" key={f.name}>
                   <span className="label">{f.name}</span>
-                  <span className="act-bar" aria-label={`${f.name}: ${SEG.map((s, i) => `${s.label} ${f.c[i]}`).join(", ")}`}>
+                  <span className="act-bar" role="img" aria-label={`${f.name}: ${SEG.map((s, i) => `${s.label} ${f.c[i]}`).join(", ")}`}>
                     {f.c.map((n, i) => (
                       <span
                         key={SEG[i].label}

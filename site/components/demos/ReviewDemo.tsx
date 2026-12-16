@@ -3,7 +3,8 @@
 import { ArrowRight, CheckCircle2, FolderInput, PencilLine, Save, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { sleep, useInView, useReducedMotion } from "@/lib/hooks";
-import { Kbd, WindowFrame } from "../ui";
+import { useVisitorOS } from "@/lib/platform";
+import { Keys, WindowFrame } from "../ui";
 
 const CHANGES = [
   {
@@ -34,6 +35,7 @@ type Phase = "draft" | "saving" | "saved" | "undoing";
 export function ReviewDemo() {
   const [ref, inView] = useInView<HTMLDivElement>({ threshold: 0.4, once: false });
   const reduced = useReducedMotion();
+  const mac = useVisitorOS() === "mac";
   const [phase, setPhase] = useState<Phase>("draft");
   const [progress, setProgress] = useState<number[]>(CHANGES.map(() => 0));
   const [note, setNote] = useState("");
@@ -174,7 +176,7 @@ export function ReviewDemo() {
               계속 편집
             </button>
             <span className="hint">
-              <Kbd>Ctrl</Kbd> + <Kbd>Enter</Kbd>로도 저장해요
+              <Keys keys={mac ? ["⌘", "Enter"] : ["Ctrl", "Enter"]} mac={mac} />로도 저장해요
             </span>
           </div>
         )}

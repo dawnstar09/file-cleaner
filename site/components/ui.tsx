@@ -52,17 +52,20 @@ export function Reveal({
   as: Tag = "div",
   className = "",
   style,
+  id,
 }: {
   children: ReactNode;
   delay?: number;
   as?: "div" | "section" | "li" | "article";
   className?: string;
   style?: CSSProperties;
+  id?: string;
 }) {
   const [ref, inView] = useInView<HTMLElement>({ threshold: 0.15 });
   return (
     <Tag
       ref={ref as never}
+      id={id}
       className={`reveal${inView ? " in" : ""} ${className}`}
       style={{ ...style, ["--delay" as string]: `${delay}ms` }}
     >
@@ -94,4 +97,50 @@ export function FileTile({ kind }: { kind: Kind }) {
 
 export function Kbd({ children, down = false }: { children: ReactNode; down?: boolean }) {
   return <kbd className={`kbd${down ? " is-down" : ""}`}>{children}</kbd>;
+}
+
+const MAC_KEY_NAMES: Record<string, string> = { "⌘": "Command", "⇧": "Shift", "⌥": "Option", "⌃": "Control", "⌫": "Delete" };
+
+/** One key cap; Mac symbols get their name for screen readers. */
+function KeyCap({ k, down }: { k: string; down?: boolean }) {
+  const name = MAC_KEY_NAMES[k];
+  return (
+    <Kbd down={down}>
+      {name ? (
+        <>
+          <span aria-hidden>{k}</span>
+          <span className="sr-only">{name}</span>
+        </>
+      ) : (
+        k
+      )}
+    </Kbd>
+  );
+}
+
+/**
+ * A key combo written the way each OS writes it: Ctrl+Alt+Space on Windows, ⇧⌘Space on a Mac
+ * (Apple writes no plus signs). `down` lights up the keys being held.
+ */
+export function Keys({ keys, mac = false, down = [] }: { keys: string[]; mac?: boolean; down?: boolean[] }) {
+  return (
+    <span className={`keys${mac ? " keys-mac" : ""}`}>
+      {keys.map((k, i) => (
+        <span key={k + i} className="keys-part">
+          {i > 0 && !mac && "+"}
+          <KeyCap k={k} down={down[i]} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Both OS variants of a shortcut, e.g. "Ctrl+Alt+Space(Mac은 ⇧⌘Space)". */
+export function BothKeys({ win, mac }: { win: string[]; mac: string[] }) {
+  return (
+    <>
+      <Keys keys={win} />
+      (Mac은 <Keys keys={mac} mac />)
+    </>
+  );
 }
