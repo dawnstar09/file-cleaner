@@ -11,7 +11,8 @@ import { SITE } from "@/lib/site";
 
 // Search console ownership codes, from the repository variables GOOGLE_SITE_VERIFICATION and
 // NAVER_SITE_VERIFICATION (see .github/workflows/pages.yml). Left out when empty.
-const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION?.trim();
+// 저장소 변수가 비어 있으면 Google Search Console(URL 접두어 https://dawnstar09.github.io/file-cleaner/)에서 받은 값을 쓴다.
+const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION?.trim() || "iErarKKLJoHFXH8gBV9iTlrvuc2qwaFgeM3rwZJIYL0";
 const naverVerification = process.env.NEXT_PUBLIC_NAVER_VERIFICATION?.trim();
 
 // Canonical, Open Graph, Twitter and the RSS link are set per page (lib/seo.ts), so the 404
