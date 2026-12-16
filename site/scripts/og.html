@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Source for public/og.png (1200×630). Render: node scripts/make-og.mjs -->
+    <style>
+      @font-face {
+        font-family: "Pretendard Variable";
+        src: url("../node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2") format("woff2");
+        font-weight: 45 920;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+      }
+      body {
+        font-family: "Pretendard Variable", "Malgun Gothic", sans-serif;
+        color: #17243b;
+        background-color: #fcfdff;
+        background-image: linear-gradient(#dee6f2 1px, transparent 1px), linear-gradient(90deg, #dee6f2 1px, transparent 1px),
+          linear-gradient(#edf1f7 1px, transparent 1px), linear-gradient(90deg, #edf1f7 1px, transparent 1px);
+        background-size: 80px 80px, 80px 80px, 20px 20px, 20px 20px;
+        background-position: -1px -1px;
+        position: relative;
+      }
+      .copy {
+        position: absolute;
+        left: 72px;
+        top: 76px;
+        width: 520px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-weight: 750;
+        font-size: 30px;
+        letter-spacing: -0.02em;
+      }
+      .brand img {
+        width: 56px;
+        height: 56px;
+        border-radius: 14px;
+      }
+      h1 {
+        margin: 56px 0 0;
+        font-size: 74px;
+        line-height: 1.12;
+        font-weight: 820;
+        letter-spacing: -0.045em;
+      }
+      h1 span {
+        color: #484ae0;
+      }
+      p {
+        margin: 30px 0 0;
+        font-size: 26px;
+        line-height: 1.45;
+        color: #354763;
+        font-weight: 500;
+      }
+      .tags {
+        position: absolute;
+        left: 72px;
+        bottom: 64px;
+        display: flex;
+        gap: 10px;
+      }
+      .tags b {
+        padding: 9px 18px;
+        border-radius: 999px;
+        background: #e9eafe;
+        color: #383bc0;
+        font-size: 21px;
+        font-weight: 700;
+      }
+      .shot {
+        position: absolute;
+        left: 640px;
+        top: 70px;
+        width: 760px;
+        border-radius: 18px;
+        border: 1px solid #c9d3e1;
+        overflow: hidden;
+        background: #fff;
+        box-shadow: 0 30px 70px rgb(23 36 59 / 0.18);
+      }
+      .bar {
+        height: 34px;
+        background: #f8fafe;
+        border-bottom: 1px solid #dfe6f0;
+      }
+      .shot img {
+        display: block;
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="copy">
+      <div class="brand"><img src="../public/logo.png" alt="" />프로젝트 정리</div>
+      <h1>폴더는 한눈에.<br />정리는 <span>한 번에.</span></h1>
+      <p>폴더 구조도와 캐시 정리,<br />Claude·ChatGPT 연결까지.</p>
+    </div>
+    <div class="tags"><b>Windows</b><b>Mac</b><b>무료</b></div>
+    <div class="shot">
+      <div class="bar"></div>
+      <img src="../public/screens/tree-light.png" alt="" />
+    </div>
+  </body>
+</html>
