@@ -146,7 +146,7 @@ export function Showcase() {
           onMouseLeave={() => setHover(false)}
         >
           <div className="stage-inner">
-            <WindowFrame title="프로젝트 정리 — 탐구-프로젝트">
+            <WindowFrame title="File Cleaner — 탐구-프로젝트">
               <div
                 className="shot-stack"
                 role="tabpanel"

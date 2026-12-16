@@ -109,7 +109,7 @@ export function ActivityDemo() {
 
   return (
     <div className="demo" ref={ref}>
-      <WindowFrame title="프로젝트 정리 — 활동 요약" bodyClassName="activity-demo">
+      <WindowFrame title="File Cleaner — 활동 요약" bodyClassName="activity-demo">
         <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
           <div className="seg" role="group" aria-label="기간">
             {PERIODS.map((p, i) => (

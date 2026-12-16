@@ -20,7 +20,7 @@ export function LatestBadge() {
   return (
     <Link href={`/updates/#${versionAnchor(newest.version)}`} className="hero-badge">
       <span className="pill">{newest.version}</span>
-      {/* A release without hand-written notes is titled "프로젝트 정리 1.0.1"; do not repeat the number. */}
+      {/* A release without hand-written notes is titled "File Cleaner 1.0.1"; do not repeat the number. */}
       {newest.headline.includes(newest.version) ? "새 버전이 나왔어요" : newest.headline}
       <ChevronRight size={15} aria-hidden />
     </Link>

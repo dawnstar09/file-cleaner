@@ -213,7 +213,7 @@ export default function Home() {
                 단추 하나로 정리.
               </>
             }
-            body="[프로젝트 정리] 단추를 누르고 기간을 고르면, 폴더마다 무엇이 추가·수정·삭제·이동됐는지 보여 줘요. git 커밋 제목도 함께 모아요."
+            body="[활동 요약] 단추를 누르고 기간을 고르면, 폴더마다 무엇이 추가·수정·삭제·이동됐는지 보여 줘요. git 커밋 제목도 함께 모아요."
             points={["Claude·ChatGPT로 한 문단 요약을 받아요", "보내기 전에 보낼 내용을 먼저 보여 줘요", "지난 요약은 다시 열어 볼 수 있어요"]}
             demo={<ActivityDemo />}
           />
@@ -341,7 +341,7 @@ export default function Home() {
                 <div className="mini-installer">
                   <span style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, color: "var(--text)" }}>
                     <img src={asset("/logo.png")} alt="" width={20} height={20} style={{ borderRadius: 5 }} />
-                    프로젝트 정리 설치 중
+                    File Cleaner 설치 중
                   </span>
                   <div className="mini-progress">
                     <span />
@@ -402,7 +402,7 @@ export default function Home() {
         <div className="container">
           <h2 id="download-title">이제, 내 프로젝트 폴더부터.</h2>
           <p className="lead">
-            Windows 10·11(64비트)과 macOS 13 이상(Apple 실리콘·Intel)에서 쓰는 프로젝트 정리를 무료로 받아 보세요.
+            Windows 10·11(64비트)과 macOS 13 이상(Apple 실리콘·Intel)에서 쓰는 File Cleaner를 무료로 받아 보세요.
           </p>
           <DownloadButtons tone="band" />
           <VersionLine />
@@ -427,7 +427,7 @@ export default function Home() {
                 <li>
                   &lsquo;Windows의 PC 보호&rsquo; 창이 뜨면 &lsquo;추가 정보&rsquo; › &lsquo;실행&rsquo;을 눌러요.
                 </li>
-                <li>설치가 끝나면 시작 메뉴에서 &lsquo;프로젝트 정리&rsquo;를 열어요.</li>
+                <li>설치가 끝나면 시작 메뉴에서 &lsquo;File Cleaner&rsquo;를 열어요.</li>
               </ol>
             </div>
             <div className="warn-row" id="install-mac">
@@ -435,7 +435,7 @@ export default function Home() {
               <div>
                 <ol>
                   <li>
-                    받은 디스크 이미지(FileCleaner_버전_universal.dmg)를 열고, &lsquo;프로젝트 정리&rsquo;를 응용 프로그램
+                    받은 디스크 이미지(FileCleaner_버전_universal.dmg)를 열고, &lsquo;File Cleaner&rsquo;를 응용 프로그램
                     폴더로 끌어다 놓아요. Apple 실리콘과 Intel Mac 모두 같은 파일이에요.
                   </li>
                   <li>

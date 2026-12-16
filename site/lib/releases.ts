@@ -73,14 +73,18 @@ function classify(asset: GhAsset): Download | null {
   return { platform, arch, name, url: asset.browser_download_url, size: asset.size, sha256 };
 }
 
+/** 1.0.0까지의 앱 이름. 그때 올린 릴리스 제목·노트도 지금 이름으로 보여 준다 ("[프로젝트 정리]" 같은 단추 이름은 그대로). */
+const LEGACY_NAME = /프로젝트 정리(?!\])/g;
+const rename = (text: string) => text.replace(LEGACY_NAME, SITE.name);
+
 function normalize(gh: GhRelease): Release {
   const version = gh.tag_name.replace(/^v/i, "");
   return {
     version,
     tag: gh.tag_name,
-    title: gh.name?.trim() || `${SITE.name} ${version}`,
+    title: rename(gh.name?.trim() || `${SITE.name} ${version}`),
     date: gh.published_at ?? gh.created_at,
-    notes: gh.body ?? "",
+    notes: rename(gh.body ?? ""),
     url: gh.html_url,
     prerelease: gh.prerelease,
     downloads: gh.assets.map(classify).filter((d): d is Download => d !== null),
