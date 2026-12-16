@@ -232,36 +232,6 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # ---- 나중에 서명 비밀을 넣으면 저절로 켜진다 (없으면 아무것도 하지 않는다) ----
-      - name: macOS 서명·공증 정보 (비밀이 있을 때만)
-        if: runner.os == 'macOS'
-        shell: bash
-        env:
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
-          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
-        run: |
-          # 빈 값을 환경에 두면 tauri가 빈 서명 ID로 서명하려다 실패한다 → 값이 있는 것만 넘긴다.
-          # 서명 ID가 없으면 tauri.conf.json의 signingIdentity "-"(ad-hoc 서명, 공증 없음)를 쓴다.
-          for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID APPLE_API_ISSUER APPLE_API_KEY; do
-            if [ -n "${!v}" ]; then
-              d="EOF_$RANDOM$RANDOM"
-              { echo "$v<<$d"; printf '%s\n' "${!v}"; echo "$d"; } >> "$GITHUB_ENV"
-            fi
-          done
-          if [ -n "$APPLE_API_PRIVATE_KEY" ]; then
-            key="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY}.p8"
-            printf '%s\n' "$APPLE_API_PRIVATE_KEY" > "$key"
-            chmod 600 "$key"
-            echo "APPLE_API_KEY_PATH=$key" >> "$GITHUB_ENV"
-          fi
-          if [ -n "$APPLE_SIGNING_IDENTITY" ]; then echo "macOS: Developer ID로 서명해요"; else echo "macOS: ad-hoc 서명(공증 없음)"; fi
-
       - name: Windows 서명 인증서 (비밀이 있을 때만)
         id: winsign
         if: runner.os == 'Windows'
@@ -280,7 +250,8 @@ jobs:
           $conf = @{ bundle = @{ windows = @{ certificateThumbprint = $cert.Thumbprint; digestAlgorithm = "sha256"; timestampUrl = $env:TIMESTAMP_URL } } } | ConvertTo-Json -Depth 5
           $file = Join-Path $env:RUNNER_TEMP "tauri.sign.conf.json"
           Set-Content -Path $file -Value $conf -Encoding utf8
-          "config=--config $file" >> $env:GITHUB_OUTPUT
+          # 경로만 넘긴다: 다음 단계(bash)가 따옴표로 감싸 쓴다 (D:\a\_temp\… 의 \가 bash에서 사라지지 않게)
+          "config_file=$file" >> $env:GITHUB_OUTPUT
           Write-Host "Windows: 인증서 $($cert.Subject)로 서명해요"
 
       - name: 앱 빌드 (pnpm tauri build)
@@ -289,9 +260,41 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          TAURI_ARGS: ${{ matrix.tauri-args }}
+          SIGN_CONF: ${{ steps.winsign.outputs.config_file }}
+          # macOS 서명·공증 비밀은 이 단계에만 준다($GITHUB_ENV에 쓰지 않는다: 뒤 단계·액션의 post 단계가 읽지 못하게).
+          APPLE_CERTIFICATE: ${{ matrix.name == 'macos' && secrets.APPLE_CERTIFICATE || '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ matrix.name == 'macos' && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
+          APPLE_SIGNING_IDENTITY: ${{ matrix.name == 'macos' && secrets.APPLE_SIGNING_IDENTITY || '' }}
+          APPLE_ID: ${{ matrix.name == 'macos' && secrets.APPLE_ID || '' }}
+          APPLE_PASSWORD: ${{ matrix.name == 'macos' && secrets.APPLE_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ matrix.name == 'macos' && secrets.APPLE_TEAM_ID || '' }}
+          APPLE_API_ISSUER: ${{ matrix.name == 'macos' && secrets.APPLE_API_ISSUER || '' }}
+          APPLE_API_KEY: ${{ matrix.name == 'macos' && secrets.APPLE_API_KEY || '' }}
+          APPLE_API_PRIVATE_KEY: ${{ matrix.name == 'macos' && secrets.APPLE_API_PRIVATE_KEY || '' }}
         run: |
           if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then echo "::error::TAURI_SIGNING_PRIVATE_KEY 비밀이 없어요 (업데이트 서명을 만들 수 없어요)"; exit 1; fi
-          pnpm tauri build ${{ matrix.tauri-args }} ${{ steps.winsign.outputs.config }}
+          # 빈 값을 환경에 두면 tauri가 빈 서명 ID로 서명하려다 실패한다 → 값이 없는 것은 환경에서 뺀다.
+          # 서명 ID가 없으면 tauri.conf.json의 signingIdentity "-"(ad-hoc 서명, 공증 없음)를 쓴다.
+          for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID APPLE_API_ISSUER APPLE_API_KEY APPLE_API_PRIVATE_KEY; do
+            [ -n "${!v}" ] || unset "$v"
+          done
+          key_file=""
+          if [ -n "${APPLE_API_PRIVATE_KEY:-}" ]; then
+            key_file="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY:-key}.p8"
+            ( umask 077; printf '%s\n' "$APPLE_API_PRIVATE_KEY" > "$key_file" )
+            export APPLE_API_KEY_PATH="$key_file"
+            unset APPLE_API_PRIVATE_KEY
+          fi
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            if [ -n "${APPLE_SIGNING_IDENTITY:-}" ]; then echo "macOS: Developer ID로 서명해요"; else echo "macOS: ad-hoc 서명(공증 없음)"; fi
+          fi
+          read -ra args <<< "$TAURI_ARGS"
+          if [ -n "$SIGN_CONF" ]; then args+=(--config "$SIGN_CONF"); fi
+          status=0
+          pnpm tauri build "${args[@]}" || status=$?
+          if [ -n "$key_file" ]; then rm -f "$key_file"; fi
+          exit "$status"
 
       - name: macOS 결과 확인 (유니버설·서명)
         if: runner.os == 'macOS'

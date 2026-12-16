@@ -7,7 +7,8 @@
 //   → FileCleaner_<ver>_x64-setup.exe, FileCleaner_<ver>_x64-setup.exe.sig
 // macos (universal):       bundle/dmg/*_universal.dmg, bundle/macos/*.app.tar.gz(.sig)
 //   → FileCleaner_<ver>_universal.dmg, FileCleaner_<ver>_universal.app.tar.gz(.sig)
-// 버전 없는 별칭(FileCleaner_x64-setup.exe, FileCleaner_universal.dmg)은 publish 단계가 만든다(같은 파일을 두 번 받지 않게).
+// 버전 없는 별칭(FileCleaner_x64-setup.exe 같은)은 만들지 않는다: 사이트는 GitHub API로 버전 이름 파일을 찾고,
+// latest.json도 버전이 든 주소만 쓴다(make-latest-json.mjs 참고).
 // .sig 는 파일 내용에 대한 minisign 서명이라 이름을 바꿔도 그대로 맞는다.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
