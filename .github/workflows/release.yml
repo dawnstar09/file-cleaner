@@ -164,7 +164,7 @@ jobs:
 
       - name: Rust 시험
         working-directory: app-src
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --locked --no-fail-fast
 
       - name: 화면 시험 (vitest)
         working-directory: app-src
