@@ -21,7 +21,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # 릴리스 이벤트는 태그(예: v1.0.0) 위에서 돌아서 github-pages 환경 보호 규칙(main만 배포 허용)에 막힌다.
+  # 그래서 릴리스 때는 main에서 이 워크플로를 다시 부르기만 한다 (workflow_dispatch는 GITHUB_TOKEN으로도 깨어난다).
+  from-release:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: main에서 사이트 다시 배포 부르기
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   build:
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     defaults:
       run:
