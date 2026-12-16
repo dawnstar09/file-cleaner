@@ -131,6 +131,10 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # 업데이트 서명 키 없이 돌리려고 업데이트 파일 만들기는 끈다(출시 빌드는 release.yml).
+      # 캐시로 돌아온 지난 bundle(예: 이름이 바뀌기 전의 .app)이 ./*.app에 섞이지 않게.
+      - name: 지난 빌드 결과 지우기
+        run: rm -rf app-src/target/universal-apple-darwin/debug/bundle
+
       - name: 앱 컴파일 (디버그, 유니버설${{ (github.event.inputs.bundle == 'true' || github.event.inputs.bundle == true || github.event.client_payload.bundle == true) && ', .app' || ', 번들 없음' }})
         working-directory: app-src
         env:

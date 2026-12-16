@@ -232,6 +232,12 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # ---- 나중에 서명 비밀을 넣으면 저절로 켜진다 (없으면 아무것도 하지 않는다) ----
+      # 캐시(rust-cache)로 돌아온 target에 지난 빌드의 bundle 폴더가 남아 있을 수 있다 (예: 앱 이름이 바뀌기 전의
+      # "프로젝트 정리.app"). 결과 확인·자산 모으기가 옛 파일을 집지 않게 빌드 전에 지운다.
+      - name: 지난 빌드 결과 지우기
+        shell: bash
+        run: rm -rf "${{ matrix.bundle-dir }}"
+
       - name: Windows 서명 인증서 (비밀이 있을 때만)
         id: winsign
         if: runner.os == 'Windows'
