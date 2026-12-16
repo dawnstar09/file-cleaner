@@ -42,7 +42,7 @@ if (!dir || !existsSync(dir)) die(`--dir 폴더가 없어요: ${dir}`);
 if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) die(`--repo 모양이 틀려요: ${repo}`);
 if (Number.isNaN(Date.parse(pubDate))) die(`--pub-date 가 RFC 3339 시각이 아니에요: ${pubDate}`);
 
-const notes = notesFile && existsSync(notesFile) ? readFileSync(notesFile, "utf8").trim() : `프로젝트 정리 ${version}이 나왔어요.`;
+const notes = notesFile && existsSync(notesFile) ? readFileSync(notesFile, "utf8").trim() : `File Cleaner ${version}이 나왔어요.`;
 const base = `https://github.com/${repo}/releases/download/v${version}`;
 
 // ---------- minisign 확인 ----------

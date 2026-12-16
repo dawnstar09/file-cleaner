@@ -1,4 +1,4 @@
-# 프로젝트 정리
+# File Cleaner
 
 폴더는 한눈에, 정리는 한 번에.
 
@@ -6,7 +6,7 @@
 
 **다운로드와 소개: https://dawnstar09.github.io/file-cleaner/**
 
-![프로젝트 정리 구조도 화면](site/public/screens/tree-light.png)
+![File Cleaner 구조도 화면](site/public/screens/tree-light.png)
 
 ## 할 수 있는 일
 

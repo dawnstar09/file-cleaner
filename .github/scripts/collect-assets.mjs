@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 빌드 결과를 GitHub Release에 올릴 ASCII 이름으로 모은다 (GitHub는 한글 파일 이름을 망가뜨린다. 앱 이름 "프로젝트 정리"는 그대로).
+// 빌드 결과를 GitHub Release에 올릴 ASCII 이름으로 모은다 (GitHub는 한글 파일 이름을 망가뜨린다. 앱 이름 "File Cleaner"(1.0.0까지 "프로젝트 정리")는 그대로).
 //
 //   node collect-assets.mjs --platform windows|macos --version 1.0.0 --bundle-dir <…/release/bundle> --out <폴더>
 //

@@ -1,4 +1,4 @@
-# 프로젝트 정리 — 출시 빌드 (Windows·macOS) → GitHub Release + 앱 업데이트 정보(latest.json)
+# File Cleaner — 출시 빌드 (Windows·macOS) → GitHub Release + 앱 업데이트 정보(latest.json)
 #
 # 이 공개 저장소(dawnstar09/file-cleaner)에서 돈다: 공개 저장소의 Windows·macOS 러너는 무료다.
 # 소스는 비공개 저장소(dawnstar09/file-cleaner-src)를 읽기 전용 배포 키(SRC_DEPLOY_KEY)로 받는다.
@@ -95,7 +95,7 @@ jobs:
             echo "draft=$draft"
             echo "prerelease=$prerelease"
           } >> "$GITHUB_OUTPUT"
-          echo "### 프로젝트 정리 $version (커밋 $(git rev-parse --short HEAD), draft=$draft, prerelease=$prerelease)" >> "$GITHUB_STEP_SUMMARY"
+          echo "### File Cleaner $version (커밋 $(git rev-parse --short HEAD), draft=$draft, prerelease=$prerelease)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: 바뀐 점과 공개 키 모으기
         working-directory: app-src
@@ -107,7 +107,7 @@ jobs:
             cp "release-notes/$VERSION.md" ../meta/notes.md
           else
             echo "::warning::release-notes/$VERSION.md 가 없어 기본 문장을 써요"
-            echo "프로젝트 정리 $VERSION 이 나왔어요. 앱을 다시 시작하면 새 버전이 적용돼요." > ../meta/notes.md
+            echo "File Cleaner $VERSION 이 나왔어요. 앱을 다시 시작하면 새 버전이 적용돼요." > ../meta/notes.md
           fi
           node -p "require('./src-tauri/tauri.conf.json').plugins.updater.pubkey" > ../meta/pubkey.txt
           node -p "require('./src-tauri/tauri.conf.json').plugins.updater.endpoints.join('\n')" > ../meta/endpoints.txt
@@ -403,7 +403,7 @@ jobs:
           [ "$DRAFT" = "true" ] && flags+=(--draft)
           if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease --latest=false); elif [ "$DRAFT" != "true" ]; then flags+=(--latest); fi
           gh release create "$TAG" "${flags[@]}" \
-            --title "프로젝트 정리 $VERSION" \
+            --title "File Cleaner $VERSION" \
             --notes-file body.md \
             "out/FileCleaner_${VERSION}_x64-setup.exe" \
             "out/FileCleaner_${VERSION}_x64-setup.exe.sig" \
