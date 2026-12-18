@@ -103,10 +103,10 @@ export function ReviewDemo() {
         }
       }}
     >
-      <WindowFrame title="변경사항 검토" bodyClassName="review-demo">
+      <WindowFrame title="이대로 저장할까요?" bodyClassName="review-demo">
         <h4>{phase === "saved" ? "저장했어요" : "이대로 저장할까요?"}</h4>
         <p className="review-sum">
-          파일 <strong>3개</strong>가 실제로 바뀌어요. 이동 1 · 이름 변경 1 · 휴지통 1. 저장한 뒤에도 [기록]에서 되돌릴 수
+          파일 <strong>3개</strong>가 실제로 바뀌어요. 이동 1 · 이름 변경 1 · 휴지통 1. 저장한 뒤에도 [저장 기록]에서 되돌릴 수
           있어요.
         </p>
         <ul className="change-list">

@@ -366,7 +366,7 @@ export default function Home() {
             <Reveal className="step" delay={180}>
               <span className="step-num">3</span>
               <h3>정리하고 저장해요</h3>
-              <p>정리 후보를 고르고 구조를 바꾼 뒤, [변경사항 검토]에서 확인하고 저장해요.</p>
+              <p>캐시는 [캐시 휴지통으로 보내기] 한 번이면 끝나요. 구조를 바꿨으면 [저장하기]에서 확인하고 저장해요.</p>
               <div className="step-visual grid-paper" aria-hidden>
                 <div className="mini-save">
                   <span className="row">
